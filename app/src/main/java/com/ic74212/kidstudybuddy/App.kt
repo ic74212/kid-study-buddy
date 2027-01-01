@@ -26,6 +26,8 @@ sealed interface Screen {
     data object EnglishQuiz : Screen
     data object NumMenu : Screen
     data class NumQuiz(val mode: Int) : Screen
+    data object ExamMenu : Screen
+    data class Exam(val scope: ExamScope) : Screen
     data class Result(val score: Int, val total: Int, val retry: Screen) : Screen
 }
 
@@ -44,6 +46,7 @@ fun App() {
         screen = when (screen) {
             is Screen.TimesQuiz -> Screen.TimesTable
             is Screen.NumQuiz -> Screen.NumMenu
+            is Screen.Exam -> Screen.ExamMenu
             else -> Screen.Home
         }
     }
@@ -112,6 +115,18 @@ fun App() {
                     speaker = speaker,
                     onBack = { screen = Screen.NumMenu },
                     onFinish = { score -> screen = Screen.Result(score, 10, s) },
+                )
+
+                Screen.ExamMenu -> ExamMenuScreen(
+                    onBack = goHome,
+                    onStart = { scope -> screen = Screen.Exam(scope) },
+                )
+
+                is Screen.Exam -> ExamScreen(
+                    scope = s.scope,
+                    speaker = speaker,
+                    onBack = { screen = Screen.ExamMenu },
+                    onFinish = { score, total -> screen = Screen.Result(score, total, s) },
                 )
 
                 is Screen.Result -> ResultScreen(

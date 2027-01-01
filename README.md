@@ -21,6 +21,11 @@
   1. 聽中文、寫英文（聽到「三」，打出 three）
   2. 聽英文、寫數字（聽到 three，按出 3）
   3. 看數字、說英文（看到 3 three 三，用麥克風念出來，語音辨識判斷對錯，每題 3 次機會）
+- **💯 二上英文考試練習**（選 2 年級時出現）：依翰林 Here We Go 1 出選擇題，每次 10 題，可選期中範圍（Starter～Unit 2）、期末範圍（Unit 3～4）或全部
+  - 字母大小寫配對、聽音選字母（期中 A～O、期末 P～Z）
+  - 數字 1～10、文具（book、pencil、pen、eraser、ruler、marker）、顏色（blue、green、red、yellow、black、white）
+  - 句型問答：What's your name?、How old are you?、What's this?、What color is it?，以及 a / an
+  - 日常用語：How are you?、Thank you.、Good morning.、Good job! 等
 - **🏆 成績畫面**：依答對題數給星星和鼓勵
 
 ## 下載 APK

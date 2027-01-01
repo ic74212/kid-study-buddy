@@ -94,6 +94,9 @@
   }
   .opts { display: grid; gap: 10px; }
   @media (min-width: 600px) { .opts { grid-template-columns: 1fr 1fr; } }
+  .opts.two { grid-template-columns: 1fr 1fr; }
+  .exam-big { font-weight: 700; text-align: center; line-height: 1.25; margin-top: 4px; overflow-wrap: anywhere; }
+  .exam-big.xl { font-size: 84px; } .exam-big.lg { font-size: 48px; } .exam-big.md { font-size: 32px; }
   .eng-input {
     width: 100%; border: 3px solid #FFE0C7; outline: none; font: inherit; color: inherit;
     -webkit-user-select: text; user-select: text;
@@ -130,6 +133,7 @@
     .flash .en { font-size: 72px; }
     .flash .zh { font-size: 40px; }
     .opt { min-height: 84px; font-size: 34px; }
+    .exam-big.xl { font-size: 120px; } .exam-big.lg { font-size: 68px; } .exam-big.md { font-size: 44px; }
     .grow { flex: 0 0 8px; }
     .flash.grow { flex: 1; }
     .result .grow { flex: 1; }
@@ -242,6 +246,96 @@ function spokenMatches(n, alternatives) {
   return alternatives.some(t => t.toLowerCase().split(/[^a-z0-9]+/).some(w => ok.has(w)));
 }
 
+// ---------- 二上英文考試練習（翰林 Here We Go 1）----------
+// 範圍依學校課程計畫：Starter～Unit 2 是前半本，Unit 3～4 是後半本
+const EXAM_SCOPES = {
+  mid: { emoji: "🍂", title: "期中範圍", desc: "Starter～Unit 2：字母 A～O、數字 1～10、名字、年齡" },
+  final: { emoji: "⛄", title: "期末範圍", desc: "Unit 3～4：字母 P～Z、文具、顏色" },
+  all: { emoji: "🌟", title: "全部範圍", desc: "整本課本混合出題" },
+};
+const EXAM_LETTERS = { mid: "ABCDEFGHIJKLMNO", final: "PQRSTUVWXYZ" };
+// [英文, 中文, 圖, 冠詞]
+const EXAM_THINGS = [["book","書","📖","a"],["pencil","鉛筆","✏️","a"],["pen","原子筆","🖊️","a"],
+  ["eraser","橡皮擦","","an"],["ruler","尺","📏","a"],["marker","彩色筆","🖍️","a"]];
+const EXAM_COLORS = [["blue","藍色","🔵"],["green","綠色","🟢"],["red","紅色","🔴"],
+  ["yellow","黃色","🟡"],["black","黑色","⚫"],["white","白色","⚪"]];
+// 聽到（或看到）這句話，要怎麼回答
+const EXAM_REPLIES = [["What's your name?","My name is Mia."],["How old are you?","I'm eight years old."],
+  ["How are you?","I'm fine."],["Thank you.","You're welcome."]];
+// 中文 → 英文
+const EXAM_SAY = {
+  mid: [["你叫什麼名字？","What's your name?"],["你幾歲？","How old are you?"],["你好嗎？","How are you?"],
+    ["謝謝你。","Thank you."],["不客氣。","You're welcome."],["我八歲。","I'm eight years old."],["我很好。","I'm fine."]],
+  final: [["早安！","Good morning."],["午安！","Good afternoon."],["做得好！","Good job!"],["好酷！","Cool!"],
+    ["這是什麼？","What's this?"],["那是什麼？","What's that?"],["它是什麼顏色？","What color is it?"]],
+};
+
+// 一題：big 大字題目、sub 小字說明、say 要念出來的英文（聽力題）、opts 選項、ans 答案、after 答完後念的英文
+const xq = (big, sub, ans, wrong, extra = {}) => ({ big, sub, ans, opts: shuffle([ans, ...wrong]), after: ans, ...extra });
+const others = (list, me, n) => shuffle(list.filter(x => x !== me)).slice(0, n);
+
+function examLetterQs(letters) {
+  return [...letters].map(L => {
+    const wrong = others([...letters], L, 3);
+    switch (pick(3)) {
+      case 0: return xq(L, "小寫是哪一個？", L.toLowerCase(), wrong.map(x => x.toLowerCase()), { after: L });
+      case 1: return xq(L.toLowerCase(), "大寫是哪一個？", L, wrong, { after: L });
+      default: return xq("🔊", "聽一聽，是哪一個字母？", L + L.toLowerCase(), wrong.map(x => x + x.toLowerCase()), { say: L, after: L });
+    }
+  });
+}
+
+function examNumberQs() {
+  return NUM_EN.map((en, i) => {
+    const n = i + 1, wrong = others(NUM_EN, en, 3), wrongN = wrong.map(w => String(NUM_EN.indexOf(w) + 1));
+    switch (pick(3)) {
+      case 0: return xq("🍎".repeat(n), "有幾顆蘋果？選出英文", en, wrong);
+      case 1: return xq(en, "是數字幾？", String(n), wrongN, { after: en });
+      default: return xq("🔊", "聽一聽，是數字幾？", String(n), wrongN, { say: en, after: en });
+    }
+  });
+}
+
+function examReplyQs() {
+  const answers = EXAM_REPLIES.map(x => x[1]);
+  return EXAM_REPLIES.map(([ask, reply]) => pick(2)
+    ? xq(ask, "要怎麼回答？", reply, others(answers, reply, 3), { after: ask + " " + reply })
+    : xq("🔊", "聽一聽，要怎麼回答？", reply, others(answers, reply, 3), { say: ask, after: ask + " " + reply }));
+}
+
+function examSayQs(scope) {
+  const all = EXAM_SAY[scope].map(x => x[1]);
+  return EXAM_SAY[scope].map(([zh, en]) => xq(zh, "英文怎麼說？", en, others(all, en, 3)));
+}
+
+function examWordQs(list) {
+  const label = (w) => (w[2] ? w[2] + " " : "") + w[1];
+  return list.map(w => pick(2)
+    ? xq(w[2] || w[1], w[2] ? w[1] + "的英文是哪一個？" : "英文是哪一個？", w[0], others(list, w, 3).map(x => x[0]))
+    : xq("🔊", "聽一聽，是哪一個？", label(w), others(list, w, 3).map(label), { say: w[0], after: w[0] }));
+}
+
+function examSentenceQs() {
+  const thing = (w) => `It's ${w[3]} ${w[0]}.`, color = (c) => `It's ${c[0]}.`;
+  const aAn = EXAM_THINGS.map(w => xq(`It's ___ ${w[0]}.`, "空格要填哪一個？", w[3], [w[3] === "a" ? "an" : "a"], { after: thing(w) }));
+  const what = EXAM_THINGS.filter(w => w[2]).map(w => xq(w[2], "What's this?", thing(w),
+    [...others(EXAM_THINGS, w, 2).map(thing), color(EXAM_COLORS[pick(6)])], { after: "What's this? " + thing(w) }));
+  const col = EXAM_COLORS.map(c => xq(c[2], "What color is it?", color(c),
+    [...others(EXAM_COLORS, c, 2).map(color), thing(EXAM_THINGS[pick(6)])], { after: "What color is it? " + color(c) }));
+  return [shuffle(aAn).slice(0, 3), what, col];
+}
+
+// 每一類輪流抽題，讓 10 題裡各種題型都有
+function examQuestions(scope) {
+  let groups = [];
+  if (scope !== "final") groups.push(examLetterQs(EXAM_LETTERS.mid), examNumberQs(), examReplyQs(), examSayQs("mid"));
+  if (scope !== "mid") groups.push(examLetterQs(EXAM_LETTERS.final), examWordQs(EXAM_THINGS), examWordQs(EXAM_COLORS), ...examSentenceQs(), examSayQs("final"));
+  groups = shuffle(groups.map(shuffle));
+  const out = [];
+  while (out.length < QUIZ_SIZE) for (const g of groups) if (g.length && out.length < QUIZ_SIZE) out.push(g.pop());
+  return out;
+}
+
 // ---------- 小工具 ----------
 function speak(text, lang = "en-US") {
   if (!("speechSynthesis" in window)) return;
@@ -300,6 +394,8 @@ function render() {
     case "result": return renderResult();
     case "numMenu": return renderNumMenu();
     case "numQuiz": return renderNumQuiz();
+    case "examMenu": return renderExamMenu();
+    case "exam": return renderExam();
   }
 }
 
@@ -317,6 +413,7 @@ function renderHome() {
       <button class="card" style="background:#BBDEFB" data-go="cards"><span class="emoji">🔤</span><div><b>英文單字卡</b><span>看圖、聽發音、記單字</span></div></button>
       <button class="card" style="background:#E1BEE7" data-go="english"><span class="emoji">📝</span><div><b>英文小測驗</b><span>看圖選出正確的單字</span></div></button>
       <button class="card" style="background:#FFF59D" data-go="numMenu"><span class="emoji">🔟</span><div><b>英文數字 1～10</b><span>聽、寫、說三種題型</span></div></button>
+      ${g === 2 ? `<button class="card" style="background:#FFCCBC" data-go="examMenu"><span class="emoji">💯</span><div><b>二上英文考試練習</b><span>翰林 Here We Go 1：字母、單字、句型</span></div></button>` : ""}
     </div>`;
 }
 
@@ -366,6 +463,7 @@ function nextQuestion() {
     const retry = s.screen === "math" ? { screen: "math" }
       : s.screen === "timesQuiz" ? { screen: "timesQuiz", n: s.n }
       : s.screen === "numQuiz" ? { screen: "numQuiz", mode: s.mode }
+      : s.screen === "exam" ? { screen: "exam", scope: s.scope }
       : { screen: "english" };
     go("result", { score: s.score, total: s.questions.length, retry });
   } else {
@@ -373,6 +471,7 @@ function nextQuestion() {
     s.revealed = false; s.tries = 0; s.heard = null;
     render();
     if (s.screen === "numQuiz") speakNumQuestion();
+    if (s.screen === "exam") speakExamQuestion();
   }
 }
 
@@ -465,6 +564,7 @@ function retry() {
   if (r.screen === "math") openScreen("math");
   else if (r.screen === "timesQuiz") startTimes(r.n);
   else if (r.screen === "numQuiz") startNumQuiz(r.mode);
+  else if (r.screen === "exam") startExam(r.scope);
   else openScreen("english");
 }
 
@@ -478,6 +578,57 @@ function openScreen(screen) {
   else if (screen === "english") go("english", newEnglishQuiz());
   else if (screen === "cards") go("cards", { index: 0 });
   else go(screen);
+}
+
+function renderExamMenu() {
+  app.innerHTML = `
+    ${topbar("二上英文考試練習")}
+    <p style="font-size:18px">課本：翰林 Here We Go 1。每次 10 題，選一個範圍：</p>
+    <div class="menu">${Object.entries(EXAM_SCOPES).map(([k, v]) => `
+      <button class="card" style="background:#FFCCBC" data-scope="${k}">
+        <span class="emoji">${v.emoji}</span>
+        <div><b>${v.title}</b><span>${v.desc}</span></div>
+      </button>`).join("")}</div>`;
+}
+
+function startExam(scope) {
+  go("exam", { scope, questions: examQuestions(scope), index: 0, score: 0, chosen: null });
+  speakExamQuestion();
+}
+
+function speakExamQuestion() {
+  const item = state.questions[state.index];
+  if (item.say) speak(item.say);
+}
+
+function renderExam() {
+  const s = state, item = s.questions[s.index], last = s.index === s.questions.length - 1;
+  const answered = s.chosen !== null, ok = s.chosen === item.ans;
+  const size = item.big.length <= 3 ? "xl" : item.big.length <= 10 ? "lg" : "md";
+  app.innerHTML = `
+    ${topbar(EXAM_SCOPES[s.scope].title, "examMenu")}
+    <p class="center" style="font-size:18px">第 ${s.index + 1} / ${s.questions.length} 題　⭐ ${s.score}</p>
+    <div class="progress"><div style="width:${s.index / s.questions.length * 100}%"></div></div>
+    <div class="exam-big ${size}">${esc(item.big)}</div>
+    <p class="prompt">${esc(item.sub)}</p>
+    ${item.say ? `<button class="link" style="align-self:center" data-act="examReplay">🔊 再聽一次</button>` : ""}
+    <div class="opts ${item.opts.length === 2 ? "two" : ""}">${item.opts.map((o, i) => {
+      const c = !answered ? "" : o === item.ans ? "ok" : o === s.chosen ? "bad" : "";
+      return `<button class="opt ${c}" data-xopt="${i}">${esc(o)}</button>`;
+    }).join("")}</div>
+    <div class="grow"></div>
+    ${answered ? `
+      <div class="feedback ${ok ? "ok" : "bad"}">${ok ? "🎉 答對了！" : `💪 答案是 ${esc(item.ans)}`}</div>
+      <button class="big blue" data-act="next">${last ? "看成績 🏆" : "下一題 →"}</button>` : ""}`;
+}
+
+function chooseExam(i) {
+  const s = state, item = s.questions[s.index];
+  if (s.chosen !== null) return;
+  s.chosen = item.opts[i];
+  if (s.chosen === item.ans) s.score++;
+  speak(item.after);
+  render();
 }
 
 function renderNumMenu() {
@@ -614,7 +765,7 @@ function startListening() {
 
 // ---------- 事件 ----------
 app.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-go],[data-grade],[data-key],[data-act],[data-n],[data-times],[data-say],[data-card],[data-opt],[data-mode]");
+  const b = e.target.closest("[data-go],[data-grade],[data-key],[data-act],[data-n],[data-times],[data-say],[data-card],[data-opt],[data-mode],[data-scope],[data-xopt]");
   if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.go) openScreen(d.go);
@@ -633,7 +784,10 @@ app.addEventListener("click", (e) => {
   else if (d.act === "submitNum") submitNumQuiz();
   else if (d.act === "listen") startListening();
   else if (d.act === "skip") { state.listening = false; finishNum(false); }
+  else if (d.act === "examReplay") speakExamQuestion();
   else if (d.mode) startNumQuiz(Number(d.mode));
+  else if (d.scope) startExam(d.scope);
+  else if (d.xopt) chooseExam(Number(d.xopt));
   else if (d.n) { state.n = Number(d.n); render(); }
   else if (d.times) startTimes(Number(d.times));
   else if (d.say) speak(d.say);
@@ -651,6 +805,10 @@ document.addEventListener("keydown", (e) => {
       else if (state.mode === 2) submitNumQuiz();
     } else if (state.mode === 2 && /^[0-9]$/.test(e.key)) pressKey(e.key);
     else if (state.mode === 2 && e.key === "Backspace") pressKey("⌫");
+    return;
+  }
+  if (state.screen === "exam") {
+    if (e.key === "Enter" && state.chosen !== null) nextQuestion();
     return;
   }
   if (state.screen !== "math" && state.screen !== "timesQuiz") return;

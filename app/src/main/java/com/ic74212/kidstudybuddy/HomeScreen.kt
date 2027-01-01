@@ -76,6 +76,11 @@ fun HomeScreen(grade: Int, onGradeChange: (Int) -> Unit, onOpen: (Screen) -> Uni
         MenuCard("🔟", "英文數字 1～10", "聽、寫、說三種題型", Color(0xFFFFF59D)) {
             onOpen(Screen.NumMenu)
         }
+        if (grade == 2) {
+            MenuCard("💯", "二上英文考試練習", "翰林 Here We Go 1：字母、單字、句型", Color(0xFFFFCCBC)) {
+                onOpen(Screen.ExamMenu)
+            }
+        }
     }
 }
 
