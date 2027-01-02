@@ -78,7 +78,10 @@ fun HomeScreen(grade: Int, onGradeChange: (Int) -> Unit, onOpen: (Screen) -> Uni
         }
         if (grade == 2) {
             MenuCard("💯", "二上英文考試練習", "翰林 Here We Go 1：字母、單字、句型", Color(0xFFFFCCBC)) {
-                onOpen(Screen.ExamMenu)
+                onOpen(Screen.ExamMenu(ExamSubject.English))
+            }
+            MenuCard("🧮", "二上數學考試練習", "翰林數學：加減、乘法、時間、公分", Color(0xFFB2DFDB)) {
+                onOpen(Screen.ExamMenu(ExamSubject.Math))
             }
         }
     }

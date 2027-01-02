@@ -94,9 +94,10 @@
   }
   .opts { display: grid; gap: 10px; }
   @media (min-width: 600px) { .opts { grid-template-columns: 1fr 1fr; } }
-  .opts.two { grid-template-columns: 1fr 1fr; }
+  .opts.few { grid-template-columns: repeat(var(--n), 1fr); }
+  .clock { width: 200px; height: 200px; align-self: center; }
   .exam-big { font-weight: 700; text-align: center; line-height: 1.25; margin-top: 4px; overflow-wrap: anywhere; }
-  .exam-big.xl { font-size: 84px; } .exam-big.lg { font-size: 48px; } .exam-big.md { font-size: 32px; }
+  .exam-big.xl { font-size: 84px; } .exam-big.lg { font-size: 48px; } .exam-big.md { font-size: 32px; } .exam-big.sm { font-size: 24px; }
   .eng-input {
     width: 100%; border: 3px solid #FFE0C7; outline: none; font: inherit; color: inherit;
     -webkit-user-select: text; user-select: text;
@@ -133,7 +134,8 @@
     .flash .en { font-size: 72px; }
     .flash .zh { font-size: 40px; }
     .opt { min-height: 84px; font-size: 34px; }
-    .exam-big.xl { font-size: 120px; } .exam-big.lg { font-size: 68px; } .exam-big.md { font-size: 44px; }
+    .exam-big.xl { font-size: 120px; } .exam-big.lg { font-size: 68px; } .exam-big.md { font-size: 44px; } .exam-big.sm { font-size: 34px; }
+    .clock { width: 300px; height: 300px; }
     .grow { flex: 0 0 8px; }
     .flash.grow { flex: 1; }
     .result .grow { flex: 1; }
@@ -330,10 +332,180 @@ function examQuestions(scope) {
   let groups = [];
   if (scope !== "final") groups.push(examLetterQs(EXAM_LETTERS.mid), examNumberQs(), examReplyQs(), examSayQs("mid"));
   if (scope !== "mid") groups.push(examLetterQs(EXAM_LETTERS.final), examWordQs(EXAM_THINGS), examWordQs(EXAM_COLORS), ...examSentenceQs(), examSayQs("final"));
+  return drawFrom(groups);
+}
+
+function drawFrom(groups) {
   groups = shuffle(groups.map(shuffle));
   const out = [];
-  while (out.length < QUIZ_SIZE) for (const g of groups) if (g.length && out.length < QUIZ_SIZE) out.push(g.pop());
+  while (out.length < QUIZ_SIZE && groups.some(g => g.length)) for (const g of groups) if (g.length && out.length < QUIZ_SIZE) out.push(g.pop());
   return out;
+}
+
+// ---------- 二上數學考試練習（翰林數學第三冊）----------
+// 範圍依學校課程計畫：第 1～5 單元在期中考前，第 6～10 單元在期末考前
+const MATH_SCOPE_DESC = {
+  mid: "第 1～5 單元：200 以內的數、二位數加減、公分、加減應用、容量",
+  final: "第 6～10 單元：加減兩步驟、乘法、時間、面的大小",
+  all: "整本課本混合出題",
+};
+// 用數字鍵盤作答的題目
+const nq = (big, sub, ans, extra = {}) => ({ big, sub, ans: String(ans), opts: [], pad: true, after: "", ...extra });
+// 選擇題；keep 表示選項照原本順序（例如 > < =）
+const cq = (big, sub, ans, opts, extra = {}) => ({ big, sub, ans, opts: extra.keep ? opts : shuffle(opts), after: "", ...extra });
+const CMP = [">", "<", "="];
+const cmp = (a, b) => a > b ? ">" : a < b ? "<" : "=";
+const one = (arr) => arr[pick(arr.length)];
+
+// 一、200 以內的數
+function mathNumbersTo200() {
+  const t = r(0, 9), o = r(0, 9), n = r(101, 199), m = r(110, 190), a = r(100, 190), s = r(10, 17) * 10;
+  const b = one([a, r(100, 200), a + one([-10, -1, 1, 10])]);
+  const tens = r(10, 19), ones = r(0, 9);
+  const [word, d] = one([["多 1", 1], ["少 1", -1], ["多 10", 10], ["少 10", -10]]);
+  const [place, digit] = one([["百位", 1], ["十位", Math.floor(n / 10) % 10], ["個位", n % 10]]);
+  return [
+    nq(`1 個百、${t} 個十、${o} 個一`, "合起來是多少？", 100 + t * 10 + o),
+    nq(`${n}`, `${place}數字是多少？`, digit),
+    nq(`${tens} 個 10 元和 ${ones} 個 1 元`, "合起來是多少元？", tens * 10 + ones),
+    cq(`${a} ○ ${b}`, "○ 裡要填哪一個？", cmp(a, b), CMP, { keep: true }),
+    nq(`比 ${m} ${word}的數`, "是多少？", m + d),
+    nq(`${s}、${s + 10}、${s + 20}、□`, "□ 是多少？", s + 30),
+  ];
+}
+
+// 二、二位數的加減法（加法不會連續進位兩次）
+function twoDigitAdd() {
+  for (;;) {
+    const a = r(11, 99), b = r(11, 99);
+    const carry1 = a % 10 + b % 10 >= 10, carry2 = Math.floor(a / 10) + Math.floor(b / 10) + (carry1 ? 1 : 0) >= 10;
+    if (!(carry1 && carry2)) return [a, b];
+  }
+}
+function mathTwoDigit() {
+  const add = () => { const [a, b] = twoDigitAdd(); return nq(`${a} + ${b}`, "等於多少？", a + b); };
+  const sub = () => { const a = r(21, 99), b = r(11, a - 1); return nq(`${a} − ${b}`, "等於多少？", a - b); };
+  const [a, b] = twoDigitAdd(), c = a + b + one([-10, -1, 0, 0, 1, 10]);
+  return [add(), add(), sub(), sub(), cq(`${a} + ${b} ○ ${c}`, "○ 裡要填哪一個？", cmp(a + b, c), CMP, { keep: true })];
+}
+
+// 三、認識公分
+function mathCentimeters() {
+  const a = r(20, 60), b = r(5, a - 5), c = r(8, 40), d = r(8, 40), s = r(1, 8), e = s + r(3, 12), f = r(12, 30), g = r(5, f - 2);
+  return [
+    nq(`一條緞帶長 ${a} 公分，剪掉 ${b} 公分`, "還剩下幾公分？", a - b),
+    nq(`紅紙條長 ${c} 公分，藍紙條長 ${d} 公分`, "接起來一共長幾公分？", c + d),
+    nq(`鉛筆的一端對齊尺上的刻度 ${s}，另一端對齊刻度 ${e}`, "鉛筆長幾公分？", e - s),
+    nq(`紅筆長 ${f} 公分，藍筆長 ${g} 公分`, "紅筆比藍筆長幾公分？", f - g),
+  ];
+}
+
+// 四、加減應用
+function mathAddSubRelation() {
+  const a = r(12, 60), b0 = r(11, 39), b = b0 === a ? b0 + 1 : b0, c = a + b, x = r(15, 50), y = r(10, 45);
+  return [
+    nq(`${a} + □ = ${c}`, "□ 是多少？", b),
+    nq(`${c} − □ = ${a}`, "□ 是多少？", b),
+    cq(`${c} − ${b} = ${a}`, "可以用哪一個算式驗算？", `${a} + ${b}`, [`${a} + ${b}`, `${c} + ${b}`, `${c} + ${a}`]),
+    nq(`小明有 ${x} 元，媽媽又給他一些錢，現在有 ${x + y} 元`, "媽媽給他幾元？", y),
+    nq(`盒子裡有 ${x + y} 顆糖，吃掉一些後還剩 ${x} 顆`, "吃掉幾顆？", y),
+  ];
+}
+
+// 五、容量
+function mathCapacity() {
+  const a = r(3, 9), b = one([a, r(3, 9)]), c = r(5, 9), d = r(2, c - 1);
+  return [
+    cq(`水壺的水可以倒滿 ${a} 杯，茶壺的水可以倒滿 ${b} 杯（杯子一樣大）`, "哪一個裝的水比較多？",
+      a > b ? "水壺" : a < b ? "茶壺" : "一樣多", ["水壺", "茶壺", "一樣多"], { keep: true }),
+    cq("把一杯水從高高的杯子全部倒進寬寬的杯子", "水會變多還是變少？", "一樣多", ["變多", "變少", "一樣多"], { keep: true }),
+    nq(`水桶的水可以倒滿 ${c} 杯，臉盆的水可以倒滿 ${d} 杯（杯子一樣大）`, "水桶比臉盆多裝幾杯？", c - d),
+  ];
+}
+
+// 六、加減兩步驟
+function mathTwoSteps() {
+  const a = r(15, 40), b = r(5, 20), c = r(5, 20), x = r(50, 90), y = r(10, 25), z = r(10, 25), p = r(30, 60), q1 = r(8, 25), q2 = r(8, 25);
+  const e = r(11, 40), f = r(11, 30), g = r(5, 20);
+  return [
+    nq(`公車上有 ${a} 人，這一站上來 ${b} 人，下一站又上來 ${c} 人`, "現在車上有幾人？", a + b + c),
+    nq(`小華有 ${x} 元，買鉛筆花了 ${y} 元，買橡皮擦花了 ${z} 元`, "還剩下幾元？", x - y - z),
+    nq(`盤子裡有 ${p} 顆草莓，吃掉 ${q1} 顆，媽媽又放了 ${q2} 顆`, "現在有幾顆？", p - q1 + q2),
+    nq(`${e} + ${f} + ${g}`, "等於多少？", e + f + g),
+    nq(`${x} − ${y} − ${z}`, "等於多少？", x - y - z),
+    nq(`${p} − ${q1} + ${q2}`, "等於多少？", p - q1 + q2),
+  ];
+}
+
+// 七、乘法（一）：2、5、4、8；九、乘法（二）：3、6、7、9
+const TIMES_THINGS = [["盒", "顆蛋", "顆"], ["袋", "顆糖果", "顆"], ["盤", "個包子", "個"], ["束", "朵花", "朵"], ["排", "張椅子", "張"]];
+function mathTimes(rows) {
+  const t = () => [one(rows), r(2, 9)];
+  const plain = () => { const [a, b] = t(); return nq(`${a} × ${b}`, "等於多少？", a * b); };
+  const [a, b] = t(), [c, d] = t(), [u, thing, unit] = one(TIMES_THINGS), e = one(rows), n = r(3, 5);
+  const wrong = [`${e} × ${n + 1}`, `${e} + ${n}`, e === n ? `${e} × ${n - 1}` : `${n} × ${n}`];
+  return [
+    plain(), plain(), plain(),
+    nq(`${a} 的 ${b} 倍`, "是多少？", a * b),
+    nq(`一${u}有 ${c} ${thing}，${d} ${u}`, `一共有幾${unit}？`, c * d),
+    cq(Array(n).fill(e).join(" + "), "寫成乘法算式是哪一個？", `${e} × ${n}`, [`${e} × ${n}`, ...wrong]),
+  ];
+}
+
+// 八、時間
+function mathTime() {
+  const hm = (h, m) => `${h} 時 ${m} 分`;
+  const readClock = (digital) => {
+    const h = r(1, 12), m = digital ? r(1, 59) : r(1, 11) * 5;
+    const opts = new Set([hm(h, m)]);
+    for (const w of [hm(m / 5 % 12 || 12, h * 5 % 60), hm(h % 12 + 1, m), hm(h, (m + 5) % 60), hm((h + 10) % 12 + 1, m), hm(h, (m + 30) % 60)]) {
+      if (opts.size < 4 && !w.includes(".")) opts.add(w);
+    }
+    return digital
+      ? cq(`${h}:${String(m).padStart(2, "0")}`, "數字鐘上是幾時幾分？", hm(h, m), [...opts])
+      : cq("", "鐘面上是幾時幾分？", hm(h, m), [...opts], { clock: [h, m] });
+  };
+  const h1 = r(1, 8), h2 = h1 + r(1, 4), h = r(1, 12), m1 = r(0, 6) * 5, m2 = m1 + r(1, 5) * 5;
+  return [
+    readClock(false), readClock(false), readClock(true),
+    nq(`從上午 ${h1} 時到上午 ${h2} 時`, "經過幾小時？", h2 - h1),
+    nq(`從 ${h} 時 ${m1} 分到 ${h} 時 ${m2} 分`, "經過幾分鐘？", m2 - m1),
+    one([nq("長針走 1 大格", "是幾分鐘？", 5), nq("長針走 1 圈", "是幾分鐘？", 60), nq("短針走 1 大格", "是幾小時？", 1)]),
+  ];
+}
+
+// 十、面的大小比較
+function mathArea() {
+  const a = r(6, 20), b = one([a, r(6, 20)]), c = r(10, 20), d = r(4, c - 1);
+  return [
+    cq(`甲圖形佔了 ${a} 個方格，乙圖形佔了 ${b} 個方格（方格一樣大）`, "哪一個圖形比較大？",
+      a > b ? "甲" : a < b ? "乙" : "一樣大", ["甲", "乙", "一樣大"], { keep: true }),
+    nq(`甲圖形佔了 ${c} 個方格，乙圖形佔了 ${d} 個方格`, "甲比乙多幾個方格？", c - d),
+  ];
+}
+
+function mathExamQuestions(scope) {
+  const groups = [];
+  if (scope !== "final") groups.push(mathNumbersTo200(), mathTwoDigit(), mathCentimeters(), mathAddSubRelation(), mathCapacity());
+  if (scope !== "mid") groups.push(mathTwoSteps(), mathTimes([2, 5, 4, 8]), mathTime(), mathTimes([3, 6, 7, 9]), mathArea());
+  return drawFrom(groups);
+}
+
+const EXAMS = {
+  en: { title: "二上英文考試練習", book: "翰林 Here We Go 1", desc: (k) => EXAM_SCOPES[k].desc, make: examQuestions },
+  math: { title: "二上數學考試練習", book: "翰林數學第三冊", desc: (k) => MATH_SCOPE_DESC[k], make: mathExamQuestions },
+};
+
+// 畫一個指針時鐘
+function clockSvg(h, m) {
+  const pt = (deg, len) => { const a = (deg - 90) * Math.PI / 180; return [100 + len * Math.cos(a), 100 + len * Math.sin(a)].map(v => v.toFixed(1)); };
+  const line = (deg, from, to, w, color = "#3E2723") => { const [x1, y1] = pt(deg, from), [x2, y2] = pt(deg, to);
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  let out = `<circle cx="100" cy="100" r="96" fill="#fff" stroke="#FF8A3D" stroke-width="6"/>`;
+  for (let i = 0; i < 60; i++) out += line(i * 6, i % 5 ? 88 : 84, 92, i % 5 ? 1 : 3);
+  for (let n = 1; n <= 12; n++) { const [x, y] = pt(n * 30, 70); out += `<text x="${x}" y="${y}" font-size="20" font-weight="700" text-anchor="middle" dominant-baseline="central" fill="#3E2723">${n}</text>`; }
+  out += line((h % 12 + m / 60) * 30, 0, 46, 8) + line(m * 6, 0, 78, 5, "#E53935") + `<circle cx="100" cy="100" r="6" fill="#3E2723"/>`;
+  return `<svg class="clock" viewBox="0 0 200 200" role="img" aria-label="時鐘">${out}</svg>`;
 }
 
 // ---------- 小工具 ----------
@@ -371,7 +543,7 @@ const app = document.getElementById("app");
 let state = { screen: "home", grade: store.grade };
 
 function go(screen, extra = {}) {
-  state = { grade: state.grade, screen, ...extra };
+  state = { grade: state.grade, exam: state.exam, screen, ...extra };
   app.classList.toggle("result", screen === "result");
   history.replaceState(null, "", "#" + screen);
   render();
@@ -413,7 +585,9 @@ function renderHome() {
       <button class="card" style="background:#BBDEFB" data-go="cards"><span class="emoji">🔤</span><div><b>英文單字卡</b><span>看圖、聽發音、記單字</span></div></button>
       <button class="card" style="background:#E1BEE7" data-go="english"><span class="emoji">📝</span><div><b>英文小測驗</b><span>看圖選出正確的單字</span></div></button>
       <button class="card" style="background:#FFF59D" data-go="numMenu"><span class="emoji">🔟</span><div><b>英文數字 1～10</b><span>聽、寫、說三種題型</span></div></button>
-      ${g === 2 ? `<button class="card" style="background:#FFCCBC" data-go="examMenu"><span class="emoji">💯</span><div><b>二上英文考試練習</b><span>翰林 Here We Go 1：字母、單字、句型</span></div></button>` : ""}
+      ${g === 2 ? `
+      <button class="card" style="background:#FFCCBC" data-exam="en"><span class="emoji">💯</span><div><b>二上英文考試練習</b><span>翰林 Here We Go 1：字母、單字、句型</span></div></button>
+      <button class="card" style="background:#B2DFDB" data-exam="math"><span class="emoji">🧮</span><div><b>二上數學考試練習</b><span>翰林數學：加減、乘法、時間、公分</span></div></button>` : ""}
     </div>`;
 }
 
@@ -581,18 +755,19 @@ function openScreen(screen) {
 }
 
 function renderExamMenu() {
+  const exam = EXAMS[state.exam], color = state.exam === "math" ? "#B2DFDB" : "#FFCCBC";
   app.innerHTML = `
-    ${topbar("二上英文考試練習")}
-    <p style="font-size:18px">課本：翰林 Here We Go 1。每次 10 題，選一個範圍：</p>
+    ${topbar(exam.title)}
+    <p style="font-size:18px">課本：${exam.book}。每次 10 題，選一個範圍：</p>
     <div class="menu">${Object.entries(EXAM_SCOPES).map(([k, v]) => `
-      <button class="card" style="background:#FFCCBC" data-scope="${k}">
+      <button class="card" style="background:${color}" data-scope="${k}">
         <span class="emoji">${v.emoji}</span>
-        <div><b>${v.title}</b><span>${v.desc}</span></div>
+        <div><b>${v.title}</b><span>${exam.desc(k)}</span></div>
       </button>`).join("")}</div>`;
 }
 
 function startExam(scope) {
-  go("exam", { scope, questions: examQuestions(scope), index: 0, score: 0, chosen: null });
+  go("exam", { scope, questions: EXAMS[state.exam].make(scope), index: 0, score: 0, chosen: null, input: "", correct: null });
   speakExamQuestion();
 }
 
@@ -604,32 +779,46 @@ function speakExamQuestion() {
 function renderExam() {
   const s = state, item = s.questions[s.index], last = s.index === s.questions.length - 1;
   const answered = s.chosen !== null, ok = s.chosen === item.ans;
-  const size = item.big.length <= 3 ? "xl" : item.big.length <= 10 ? "lg" : "md";
+  const size = item.big.length <= 3 ? "xl" : item.big.length <= 10 ? "lg" : item.big.length <= 22 ? "md" : "sm";
+  const cls = !answered ? "" : ok ? "ok" : "bad";
+  const feedback = `<div class="feedback ${cls}">${!answered ? "" : ok ? "🎉 答對了！" : `💪 答案是 ${esc(item.ans)}`}</div>`;
+  const next = `<button class="big blue" data-act="next">${last ? "看成績 🏆" : "下一題 →"}</button>`;
   app.innerHTML = `
     ${topbar(EXAM_SCOPES[s.scope].title, "examMenu")}
     <p class="center" style="font-size:18px">第 ${s.index + 1} / ${s.questions.length} 題　⭐ ${s.score}</p>
     <div class="progress"><div style="width:${s.index / s.questions.length * 100}%"></div></div>
-    <div class="exam-big ${size}">${esc(item.big)}</div>
+    ${item.clock ? clockSvg(...item.clock) : ""}
+    ${item.big ? `<div class="exam-big ${size}">${esc(item.big)}</div>` : ""}
     <p class="prompt">${esc(item.sub)}</p>
     ${item.say ? `<button class="link" style="align-self:center" data-act="examReplay">🔊 再聽一次</button>` : ""}
-    <div class="opts ${item.opts.length === 2 ? "two" : ""}">${item.opts.map((o, i) => {
-      const c = !answered ? "" : o === item.ans ? "ok" : o === s.chosen ? "bad" : "";
-      return `<button class="opt ${c}" data-xopt="${i}">${esc(o)}</button>`;
-    }).join("")}</div>
-    <div class="grow"></div>
-    ${answered ? `
-      <div class="feedback ${ok ? "ok" : "bad"}">${ok ? "🎉 答對了！" : `💪 答案是 ${esc(item.ans)}`}</div>
-      <button class="big blue" data-act="next">${last ? "看成績 🏆" : "下一題 →"}</button>` : ""}`;
+    ${item.pad ? `
+      <div class="answer ${cls}">${esc(s.input) || "&nbsp;"}</div>
+      ${feedback}
+      <div class="grow"></div>
+      ${answered ? next : `
+        <div class="pad">${["1","2","3","4","5","6","7","8","9","","0","⌫"].map(k => k ? `<button class="key" data-key="${k}">${k}</button>` : "<span></span>").join("")}</div>
+        <button class="big" data-act="examSubmit" ${s.input ? "" : "disabled"}>確定</button>`}
+    ` : `
+      <div class="opts ${item.opts.length <= 3 && item.opts.every(o => o.length <= 3) ? "few" : ""}" style="--n:${item.opts.length}">${item.opts.map((o, i) => {
+        const c = !answered ? "" : o === item.ans ? "ok" : o === s.chosen ? "bad" : "";
+        return `<button class="opt ${c}" data-xopt="${i}">${esc(o)}</button>`;
+      }).join("")}</div>
+      <div class="grow"></div>
+      ${answered ? feedback + next : ""}`}`;
 }
 
-function chooseExam(i) {
+function answerExam(value) {
   const s = state, item = s.questions[s.index];
   if (s.chosen !== null) return;
-  s.chosen = item.opts[i];
-  if (s.chosen === item.ans) s.score++;
-  speak(item.after);
+  s.chosen = value;
+  s.correct = value === item.ans;
+  if (s.correct) s.score++;
+  if (item.after) speak(item.after);
   render();
 }
+
+const chooseExam = (i) => answerExam(state.questions[state.index].opts[i]);
+const submitExam = () => { if (state.input && state.questions[state.index].pad) answerExam(String(Number(state.input))); };
 
 function renderNumMenu() {
   app.innerHTML = `
@@ -765,7 +954,7 @@ function startListening() {
 
 // ---------- 事件 ----------
 app.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-go],[data-grade],[data-key],[data-act],[data-n],[data-times],[data-say],[data-card],[data-opt],[data-mode],[data-scope],[data-xopt]");
+  const b = e.target.closest("[data-go],[data-grade],[data-key],[data-act],[data-n],[data-times],[data-say],[data-card],[data-opt],[data-mode],[data-scope],[data-xopt],[data-exam]");
   if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.go) openScreen(d.go);
@@ -785,6 +974,8 @@ app.addEventListener("click", (e) => {
   else if (d.act === "listen") startListening();
   else if (d.act === "skip") { state.listening = false; finishNum(false); }
   else if (d.act === "examReplay") speakExamQuestion();
+  else if (d.act === "examSubmit") submitExam();
+  else if (d.exam) go("examMenu", { exam: d.exam });
   else if (d.mode) startNumQuiz(Number(d.mode));
   else if (d.scope) startExam(d.scope);
   else if (d.xopt) chooseExam(Number(d.xopt));
@@ -808,7 +999,10 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (state.screen === "exam") {
-    if (e.key === "Enter" && state.chosen !== null) nextQuestion();
+    const pad = state.questions[state.index].pad;
+    if (e.key === "Enter") state.chosen !== null ? nextQuestion() : submitExam();
+    else if (pad && /^[0-9]$/.test(e.key)) pressKey(e.key);
+    else if (pad && e.key === "Backspace") pressKey("⌫");
     return;
   }
   if (state.screen !== "math" && state.screen !== "timesQuiz") return;

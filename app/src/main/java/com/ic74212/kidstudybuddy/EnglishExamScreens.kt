@@ -1,6 +1,19 @@
 package com.ic74212.kidstudybuddy
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -31,26 +44,36 @@ import androidx.compose.ui.unit.sp
 
 private val Blue = Color(0xFF42A5F5)
 private val Peach = Color(0xFFFFCCBC)
+private val Teal = Color(0xFFB2DFDB)
+private val Ink = Color(0xFF3E2723)
 
 @Composable
-fun ExamMenuScreen(onBack: () -> Unit, onStart: (ExamScope) -> Unit) {
+fun ExamMenuScreen(subject: ExamSubject, onBack: () -> Unit, onStart: (ExamScope) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TopBar("二上英文考試練習", onBack)
-        Text("課本：翰林 Here We Go 1。每次 10 題，選一個範圍：", fontSize = 18.sp)
+        TopBar(subject.title, onBack)
+        Text("課本：${subject.book}。每次 10 題，選一個範圍：", fontSize = 18.sp)
+        val color = if (subject == ExamSubject.Math) Teal else Peach
         for (scope in ExamScope.entries) {
-            MenuCard(scope.emoji, scope.title, scope.desc, Peach) { onStart(scope) }
+            MenuCard(scope.emoji, scope.title, subject.desc(scope), color) { onStart(scope) }
         }
     }
 }
 
 @Composable
-fun ExamScreen(scope: ExamScope, speaker: Speaker, onBack: () -> Unit, onFinish: (score: Int, total: Int) -> Unit) {
-    val questions = remember { EnglishExam.generate(scope, QUIZ_SIZE) }
+fun ExamScreen(
+    subject: ExamSubject,
+    scope: ExamScope,
+    speaker: Speaker,
+    onBack: () -> Unit,
+    onFinish: (score: Int, total: Int) -> Unit,
+) {
+    val questions = remember { subject.generate(scope, QUIZ_SIZE) }
+    var input by remember { mutableStateOf("") }
     var index by remember { mutableIntStateOf(0) }
     var score by remember { mutableIntStateOf(0) }
     var chosen by remember { mutableStateOf<String?>(null) }
@@ -60,7 +83,7 @@ fun ExamScreen(scope: ExamScope, speaker: Speaker, onBack: () -> Unit, onFinish:
 
     // 聽力題：一出題就念；答完後念出正確答案
     LaunchedEffect(index, chosen) {
-        if (chosen != null) speaker.speak(question.after)
+        if (chosen != null) { if (question.after.isNotEmpty()) speaker.speak(question.after) }
         else question.say?.let { speaker.speak(it) }
     }
 
@@ -81,9 +104,11 @@ fun ExamScreen(scope: ExamScope, speaker: Speaker, onBack: () -> Unit, onFinish:
         val bigSize = when {
             question.big.length <= 3 -> 84.sp
             question.big.length <= 10 -> 48.sp
-            else -> 32.sp
+            question.big.length <= 22 -> 32.sp
+            else -> 24.sp
         }
-        Text(
+        question.clock?.let { (h, m) -> ClockFace(h, m) }
+        if (question.big.isNotEmpty()) Text(
             question.big,
             fontSize = bigSize,
             lineHeight = bigSize * 1.25f,
@@ -104,7 +129,26 @@ fun ExamScreen(scope: ExamScope, speaker: Speaker, onBack: () -> Unit, onFinish:
                 chosen = option
             }
         }
-        if (question.options.size == 2) {
+        if (question.pad) {
+            val boxColor = when {
+                !answered -> Color.White
+                chosen == question.answer -> Color(0xFFC8E6C9)
+                else -> Color(0xFFFFCDD2)
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(boxColor, RoundedCornerShape(20.dp))
+                    .padding(12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(input.ifEmpty { " " }, fontSize = 40.sp, fontWeight = FontWeight.Bold)
+            }
+            if (!answered) {
+                NumberPad(allowDecimal = false, onKey = { key -> input = nextInput(input, key) })
+                BigButton(text = "確定", enabled = input.isNotEmpty(), onClick = { onChoose(input) })
+            }
+        } else if (question.options.size == 2 || (question.options.size == 3 && question.options.all { it.length <= 3 })) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 for (option in question.options) {
                     OptionButton(option, question.answer, chosen, onChoose, Modifier.weight(1f))
@@ -134,10 +178,38 @@ fun ExamScreen(scope: ExamScope, speaker: Speaker, onBack: () -> Unit, onFinish:
                     } else {
                         index++
                         chosen = null
+                        input = ""
                     }
                 },
             )
         }
+    }
+}
+
+/** 指針時鐘：短針指「時」、紅色長針指「分」。 */
+@Composable
+private fun ClockFace(hour: Int, minute: Int) {
+    val measurer = rememberTextMeasurer()
+    Canvas(modifier = Modifier.size(200.dp)) {
+        val radius = size.minDimension / 2
+        fun at(degrees: Float, length: Float): Offset {
+            val rad = Math.toRadians(degrees - 90.0)
+            return Offset(center.x + length * radius * cos(rad).toFloat(), center.y + length * radius * sin(rad).toFloat())
+        }
+        drawCircle(Color.White, radius * 0.96f)
+        drawCircle(Color(0xFFFF8A3D), radius * 0.96f, style = Stroke(width = radius * 0.06f))
+        for (i in 0 until 60) {
+            val big = i % 5 == 0
+            drawLine(Ink, at(i * 6f, if (big) 0.84f else 0.88f), at(i * 6f, 0.92f), strokeWidth = radius * (if (big) 0.03f else 0.01f))
+        }
+        for (n in 1..12) {
+            val text = measurer.measure(n.toString(), TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Ink))
+            val p = at(n * 30f, 0.7f)
+            drawText(text, topLeft = Offset(p.x - text.size.width / 2f, p.y - text.size.height / 2f))
+        }
+        drawLine(Ink, center, at((hour % 12 + minute / 60f) * 30f, 0.46f), strokeWidth = radius * 0.08f, cap = StrokeCap.Round)
+        drawLine(Red, center, at(minute * 6f, 0.78f), strokeWidth = radius * 0.05f, cap = StrokeCap.Round)
+        drawCircle(Ink, radius * 0.06f)
     }
 }
 

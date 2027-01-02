@@ -26,8 +26,8 @@ sealed interface Screen {
     data object EnglishQuiz : Screen
     data object NumMenu : Screen
     data class NumQuiz(val mode: Int) : Screen
-    data object ExamMenu : Screen
-    data class Exam(val scope: ExamScope) : Screen
+    data class ExamMenu(val subject: ExamSubject) : Screen
+    data class Exam(val subject: ExamSubject, val scope: ExamScope) : Screen
     data class Result(val score: Int, val total: Int, val retry: Screen) : Screen
 }
 
@@ -43,10 +43,10 @@ fun App() {
 
     val goHome = { screen = Screen.Home }
     BackHandler(enabled = screen != Screen.Home) {
-        screen = when (screen) {
+        screen = when (val s = screen) {
             is Screen.TimesQuiz -> Screen.TimesTable
             is Screen.NumQuiz -> Screen.NumMenu
-            is Screen.Exam -> Screen.ExamMenu
+            is Screen.Exam -> Screen.ExamMenu(s.subject)
             else -> Screen.Home
         }
     }
@@ -117,15 +117,17 @@ fun App() {
                     onFinish = { score -> screen = Screen.Result(score, 10, s) },
                 )
 
-                Screen.ExamMenu -> ExamMenuScreen(
+                is Screen.ExamMenu -> ExamMenuScreen(
+                    subject = s.subject,
                     onBack = goHome,
-                    onStart = { scope -> screen = Screen.Exam(scope) },
+                    onStart = { scope -> screen = Screen.Exam(s.subject, scope) },
                 )
 
                 is Screen.Exam -> ExamScreen(
+                    subject = s.subject,
                     scope = s.scope,
                     speaker = speaker,
-                    onBack = { screen = Screen.ExamMenu },
+                    onBack = { screen = Screen.ExamMenu(s.subject) },
                     onFinish = { score, total -> screen = Screen.Result(score, total, s) },
                 )
 

@@ -1,9 +1,10 @@
 package com.ic74212.kidstudybuddy
 
 /**
- * 一題選擇題。
+ * 一題考試練習題。
  * big 大字題目、sub 小字說明、say 出題時要念的英文（聽力題才有）、
- * options 選項、answer 答案、after 答完後念的英文。
+ * options 選項、answer 答案、after 答完後念的英文、
+ * pad 用數字鍵盤作答、clock 要畫的鐘面（時、分）。
  */
 data class ExamQuestion(
     val big: String,
@@ -12,7 +13,21 @@ data class ExamQuestion(
     val options: List<String>,
     val say: String? = null,
     val after: String = answer,
+    val pad: Boolean = false,
+    val clock: Pair<Int, Int>? = null,
 )
+
+/** 每一類輪流抽題，讓一次測驗裡各種題型都有。 */
+fun drawQuestions(groups: List<List<ExamQuestion>>, count: Int): List<ExamQuestion> {
+    val piles = groups.shuffled().map { it.shuffled().toMutableList() }
+    val out = mutableListOf<ExamQuestion>()
+    while (out.size < count && piles.any { it.isNotEmpty() }) {
+        for (pile in piles) {
+            if (pile.isNotEmpty() && out.size < count) out += pile.removeAt(pile.lastIndex)
+        }
+    }
+    return out
+}
 
 enum class ExamScope(val emoji: String, val title: String, val desc: String) {
     Mid("🍂", "期中範圍", "Starter～Unit 2：字母 A～O、數字 1～10、名字、年齡"),
@@ -158,7 +173,6 @@ object EnglishExam {
         return listOf(aAn.shuffled().take(3), what, whatColor)
     }
 
-    /** 每一類輪流抽題，讓一次測驗裡各種題型都有。 */
     fun generate(scope: ExamScope, count: Int): List<ExamQuestion> {
         val groups = mutableListOf<List<ExamQuestion>>()
         if (scope != ExamScope.Final) {
@@ -174,13 +188,6 @@ object EnglishExam {
             groups.addAll(sentenceQuestions())
             groups.add(sayQuestions(finalSay))
         }
-        val piles = groups.shuffled().map { it.shuffled().toMutableList() }
-        val out = mutableListOf<ExamQuestion>()
-        while (out.size < count && piles.any { it.isNotEmpty() }) {
-            for (pile in piles) {
-                if (pile.isNotEmpty() && out.size < count) out += pile.removeAt(pile.lastIndex)
-            }
-        }
-        return out
+        return drawQuestions(groups, count)
     }
 }
