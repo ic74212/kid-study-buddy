@@ -5,12 +5,17 @@ import kotlin.random.Random
 /** 考試練習的科目。 */
 enum class ExamSubject(val title: String, val book: String) {
     English("二上英文考試練習", "翰林 Here We Go 1"),
-    Math("二上數學考試練習", "翰林數學第三冊");
+    Math("二上數學考試練習", "翰林數學第三冊"),
+    Time("時間小測驗", "翰林數學第三冊");
 
     fun desc(scope: ExamScope): String = if (this == English) scope.desc else MathExam.desc(scope)
 
     fun generate(scope: ExamScope, count: Int): List<ExamQuestion> =
-        if (this == English) EnglishExam.generate(scope, count) else MathExam.generate(scope, count)
+        when (this) {
+            English -> EnglishExam.generate(scope, count)
+            Math -> MathExam.generate(scope, count)
+            Time -> MathExam.timeQuiz()
+        }
 }
 
 /**
@@ -172,6 +177,12 @@ object MathExam {
             nq("從 $h 時 $m1 分到 $h 時 $m2 分", "經過幾分鐘？", m2 - m1),
             one(nq("長針走 1 大格", "是幾分鐘？", 5), nq("長針走 1 圈", "是幾分鐘？", 60), nq("短針走 1 大格", "是幾小時？", 1)),
         )
+    }
+
+    /** 時間小測驗：5 題指針時鐘、2 題數字鐘、3 題經過的時間。 */
+    fun timeQuiz(): List<ExamQuestion> {
+        val a = time(); val b = time(); val c = time()
+        return listOf(a[0], a[1], b[0], b[1], c[0], a[2], b[2], a[3], b[4], c[5]).shuffled()
     }
 
     // 十、面的大小比較

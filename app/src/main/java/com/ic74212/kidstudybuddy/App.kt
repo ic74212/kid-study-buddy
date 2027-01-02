@@ -46,7 +46,7 @@ fun App() {
         screen = when (val s = screen) {
             is Screen.TimesQuiz -> Screen.TimesTable
             is Screen.NumQuiz -> Screen.NumMenu
-            is Screen.Exam -> Screen.ExamMenu(s.subject)
+            is Screen.Exam -> if (s.subject == ExamSubject.Time) Screen.Home else Screen.ExamMenu(s.subject)
             else -> Screen.Home
         }
     }
@@ -127,7 +127,7 @@ fun App() {
                     subject = s.subject,
                     scope = s.scope,
                     speaker = speaker,
-                    onBack = { screen = Screen.ExamMenu(s.subject) },
+                    onBack = { screen = if (s.subject == ExamSubject.Time) Screen.Home else Screen.ExamMenu(s.subject) },
                     onFinish = { score, total -> screen = Screen.Result(score, total, s) },
                 )
 

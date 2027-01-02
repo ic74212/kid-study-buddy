@@ -94,7 +94,7 @@ fun ExamScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TopBar(scope.title, onBack)
+        TopBar(if (subject == ExamSubject.Time) subject.title else scope.title, onBack)
         Text("第 ${index + 1} / ${questions.size} 題　⭐ $score", fontSize = 18.sp)
         LinearProgressIndicator(
             progress = { index / questions.size.toFloat() },

@@ -484,7 +484,14 @@ function mathArea() {
   ];
 }
 
+// 時間小測驗：5 題指針時鐘、2 題數字鐘、3 題經過的時間
+function timeQuizQuestions() {
+  const a = mathTime(), b = mathTime(), c = mathTime();
+  return shuffle([a[0], a[1], b[0], b[1], c[0], a[2], b[2], a[3], b[4], c[5]]);
+}
+
 function mathExamQuestions(scope) {
+  if (scope === "time") return timeQuizQuestions();
   const groups = [];
   if (scope !== "final") groups.push(mathNumbersTo200(), mathTwoDigit(), mathCentimeters(), mathAddSubRelation(), mathCapacity());
   if (scope !== "mid") groups.push(mathTwoSteps(), mathTimes([2, 5, 4, 8]), mathTime(), mathTimes([3, 6, 7, 9]), mathArea());
@@ -587,7 +594,8 @@ function renderHome() {
       <button class="card" style="background:#FFF59D" data-go="numMenu"><span class="emoji">🔟</span><div><b>英文數字 1～10</b><span>聽、寫、說三種題型</span></div></button>
       ${g === 2 ? `
       <button class="card" style="background:#FFCCBC" data-exam="en"><span class="emoji">💯</span><div><b>二上英文考試練習</b><span>翰林 Here We Go 1：字母、單字、句型</span></div></button>
-      <button class="card" style="background:#B2DFDB" data-exam="math"><span class="emoji">🧮</span><div><b>二上數學考試練習</b><span>翰林數學：加減、乘法、時間、公分</span></div></button>` : ""}
+      <button class="card" style="background:#B2DFDB" data-exam="math"><span class="emoji">🧮</span><div><b>二上數學考試練習</b><span>翰林數學：加減、乘法、時間、公分</span></div></button>
+      <button class="card" style="background:#D1C4E9" data-act="timeQuiz"><span class="emoji">🕐</span><div><b>時間小測驗</b><span>看時鐘、數字鐘、經過多久</span></div></button>` : ""}
     </div>`;
 }
 
@@ -784,7 +792,7 @@ function renderExam() {
   const feedback = `<div class="feedback ${cls}">${!answered ? "" : ok ? "🎉 答對了！" : `💪 答案是 ${esc(item.ans)}`}</div>`;
   const next = `<button class="big blue" data-act="next">${last ? "看成績 🏆" : "下一題 →"}</button>`;
   app.innerHTML = `
-    ${topbar(EXAM_SCOPES[s.scope].title, "examMenu")}
+    ${s.scope === "time" ? topbar("時間小測驗") : topbar(EXAM_SCOPES[s.scope].title, "examMenu")}
     <p class="center" style="font-size:18px">第 ${s.index + 1} / ${s.questions.length} 題　⭐ ${s.score}</p>
     <div class="progress"><div style="width:${s.index / s.questions.length * 100}%"></div></div>
     ${item.clock ? clockSvg(...item.clock) : ""}
@@ -975,6 +983,7 @@ app.addEventListener("click", (e) => {
   else if (d.act === "skip") { state.listening = false; finishNum(false); }
   else if (d.act === "examReplay") speakExamQuestion();
   else if (d.act === "examSubmit") submitExam();
+  else if (d.act === "timeQuiz") { state.exam = "math"; startExam("time"); }
   else if (d.exam) go("examMenu", { exam: d.exam });
   else if (d.mode) startNumQuiz(Number(d.mode));
   else if (d.scope) startExam(d.scope);
