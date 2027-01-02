@@ -490,8 +490,17 @@ function timeQuizQuestions() {
   return shuffle([a[0], a[1], b[0], b[1], c[0], a[2], b[2], a[3], b[4], c[5]]);
 }
 
+// 二上計算練習：只出算式，二位數加減 4 題、填 □ 1 題、加減兩步驟 2 題、乘法 3 題
+function calcQuizQuestions() {
+  const two = mathTwoDigit(), rel = mathAddSubRelation(), step = mathTwoSteps(), t1 = mathTimes([2, 5, 4, 8]), t2 = mathTimes([3, 6, 7, 9]);
+  return shuffle([two[0], two[1], two[2], two[3], rel[pick(2)], step[3], step[4 + pick(2)], t1[0], t2[0], one([t1[1], t2[1]])]);
+}
+
+const SPECIAL_QUIZ = { time: "時間小測驗", calc: "二上計算練習" };
+
 function mathExamQuestions(scope) {
   if (scope === "time") return timeQuizQuestions();
+  if (scope === "calc") return calcQuizQuestions();
   const groups = [];
   if (scope !== "final") groups.push(mathNumbersTo200(), mathTwoDigit(), mathCentimeters(), mathAddSubRelation(), mathCapacity());
   if (scope !== "mid") groups.push(mathTwoSteps(), mathTimes([2, 5, 4, 8]), mathTime(), mathTimes([3, 6, 7, 9]), mathArea());
@@ -595,7 +604,8 @@ function renderHome() {
       ${g === 2 ? `
       <button class="card" style="background:#FFCCBC" data-exam="en"><span class="emoji">💯</span><div><b>二上英文考試練習</b><span>翰林 Here We Go 1：字母、單字、句型</span></div></button>
       <button class="card" style="background:#B2DFDB" data-exam="math"><span class="emoji">🧮</span><div><b>二上數學考試練習</b><span>翰林數學：加減、乘法、時間、公分</span></div></button>
-      <button class="card" style="background:#D1C4E9" data-act="timeQuiz"><span class="emoji">🕐</span><div><b>時間小測驗</b><span>看時鐘、數字鐘、經過多久</span></div></button>` : ""}
+      <button class="card" style="background:#FFE0B2" data-quiz="calc"><span class="emoji">✏️</span><div><b>二上計算練習</b><span>二位數加減、連加連減、九九乘法</span></div></button>
+      <button class="card" style="background:#D1C4E9" data-quiz="time"><span class="emoji">🕐</span><div><b>時間小測驗</b><span>看時鐘、數字鐘、經過多久</span></div></button>` : ""}
     </div>`;
 }
 
@@ -792,7 +802,7 @@ function renderExam() {
   const feedback = `<div class="feedback ${cls}">${!answered ? "" : ok ? "🎉 答對了！" : `💪 答案是 ${esc(item.ans)}`}</div>`;
   const next = `<button class="big blue" data-act="next">${last ? "看成績 🏆" : "下一題 →"}</button>`;
   app.innerHTML = `
-    ${s.scope === "time" ? topbar("時間小測驗") : topbar(EXAM_SCOPES[s.scope].title, "examMenu")}
+    ${SPECIAL_QUIZ[s.scope] ? topbar(SPECIAL_QUIZ[s.scope]) : topbar(EXAM_SCOPES[s.scope].title, "examMenu")}
     <p class="center" style="font-size:18px">第 ${s.index + 1} / ${s.questions.length} 題　⭐ ${s.score}</p>
     <div class="progress"><div style="width:${s.index / s.questions.length * 100}%"></div></div>
     ${item.clock ? clockSvg(...item.clock) : ""}
@@ -962,7 +972,7 @@ function startListening() {
 
 // ---------- 事件 ----------
 app.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-go],[data-grade],[data-key],[data-act],[data-n],[data-times],[data-say],[data-card],[data-opt],[data-mode],[data-scope],[data-xopt],[data-exam]");
+  const b = e.target.closest("[data-go],[data-grade],[data-key],[data-act],[data-n],[data-times],[data-say],[data-card],[data-opt],[data-mode],[data-scope],[data-xopt],[data-exam],[data-quiz]");
   if (!b || b.disabled) return;
   const d = b.dataset;
   if (d.go) openScreen(d.go);
@@ -983,7 +993,7 @@ app.addEventListener("click", (e) => {
   else if (d.act === "skip") { state.listening = false; finishNum(false); }
   else if (d.act === "examReplay") speakExamQuestion();
   else if (d.act === "examSubmit") submitExam();
-  else if (d.act === "timeQuiz") { state.exam = "math"; startExam("time"); }
+  else if (d.quiz) { state.exam = "math"; startExam(d.quiz); }
   else if (d.exam) go("examMenu", { exam: d.exam });
   else if (d.mode) startNumQuiz(Number(d.mode));
   else if (d.scope) startExam(d.scope);

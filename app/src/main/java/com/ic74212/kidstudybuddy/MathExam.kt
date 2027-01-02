@@ -6,7 +6,11 @@ import kotlin.random.Random
 enum class ExamSubject(val title: String, val book: String) {
     English("二上英文考試練習", "翰林 Here We Go 1"),
     Math("二上數學考試練習", "翰林數學第三冊"),
-    Time("時間小測驗", "翰林數學第三冊");
+    Time("時間小測驗", "翰林數學第三冊"),
+    Calc("二上計算練習", "翰林數學第三冊");
+
+    /** 不分範圍、從首頁直接開始的小測驗。 */
+    val direct: Boolean get() = this == Time || this == Calc
 
     fun desc(scope: ExamScope): String = if (this == English) scope.desc else MathExam.desc(scope)
 
@@ -15,6 +19,7 @@ enum class ExamSubject(val title: String, val book: String) {
             English -> EnglishExam.generate(scope, count)
             Math -> MathExam.generate(scope, count)
             Time -> MathExam.timeQuiz()
+            Calc -> MathExam.calcQuiz()
         }
 }
 
@@ -183,6 +188,15 @@ object MathExam {
     fun timeQuiz(): List<ExamQuestion> {
         val a = time(); val b = time(); val c = time()
         return listOf(a[0], a[1], b[0], b[1], c[0], a[2], b[2], a[3], b[4], c[5]).shuffled()
+    }
+
+    /** 二上計算練習：只出算式，二位數加減 4 題、填 □ 1 題、加減兩步驟 2 題、乘法 3 題。 */
+    fun calcQuiz(): List<ExamQuestion> {
+        val two = twoDigit(); val rel = addSubRelation(); val step = twoSteps()
+        val t1 = times(listOf(2, 5, 4, 8)); val t2 = times(listOf(3, 6, 7, 9))
+        return listOf(
+            two[0], two[1], two[2], two[3], rel[r(0, 1)], step[3], step[r(4, 5)], t1[0], t2[0], one(t1[1], t2[1]),
+        ).shuffled()
     }
 
     // 十、面的大小比較

@@ -83,6 +83,9 @@ fun HomeScreen(grade: Int, onGradeChange: (Int) -> Unit, onOpen: (Screen) -> Uni
             MenuCard("🧮", "二上數學考試練習", "翰林數學：加減、乘法、時間、公分", Color(0xFFB2DFDB)) {
                 onOpen(Screen.ExamMenu(ExamSubject.Math))
             }
+            MenuCard("✏️", "二上計算練習", "二位數加減、連加連減、九九乘法", Color(0xFFFFE0B2)) {
+                onOpen(Screen.Exam(ExamSubject.Calc, ExamScope.All))
+            }
             MenuCard("🕐", "時間小測驗", "看時鐘、數字鐘、經過多久", Color(0xFFD1C4E9)) {
                 onOpen(Screen.Exam(ExamSubject.Time, ExamScope.All))
             }
